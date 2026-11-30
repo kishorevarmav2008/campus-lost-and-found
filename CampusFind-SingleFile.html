@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusFind – Student Lost & Found Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              50: '#f0f4f8', 100: '#d9e2ec', 200: '#bcccdc', 300: '#9fb3c8',
+              400: '#829ab1', 500: '#627d98', 600: '#486581', 700: '#334e68',
+              800: '#243b53', 900: '#102a43', 950: '#0a1929',
+            },
+            teal: { 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488' }
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          boxShadow: {
+            'soft': '0 2px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+            'card': '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03)',
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    .animate-scale-in { animation: scaleIn 0.25s ease-out forwards; }
+    .stagger-1 { animation-delay: 0.05s; }
+    .stagger-2 { animation-delay: 0.1s; }
+    .stagger-3 { animation-delay: 0.15s; }
+    .item-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .item-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -8px rgba(16, 42, 67, 0.12); }
+    .badge-lost { background: #fef2f2; color: #b91c1c; }
+    .badge-found { background: #ecfdf5; color: #047857; }
+    .badge-returned { background: #eff6ff; color: #1d4ed8; }
+    .badge-claimed { background: #f5f3ff; color: #6d28d9; }
+    .page-enter { animation: fadeIn 0.35s ease-out; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .img-placeholder { background: linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 100%); }
+    input:focus, select:focus, textarea:focus, button:focus-visible { outline: none; }
+    .hero-gradient { background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 50%, #f0fdfa 100%); }
+    .cat-chip { transition: all 0.15s ease; }
+    .cat-chip.active { background: #102a43; color: white; border-color: #102a43; }
+  </style>
+</head>
+<body class="bg-slate-50 text-navy-900 font-sans antialiased">
+  <!-- Navigation -->
+  <nav id="navbar" class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <a href="#" data-page="home" class="flex items-center gap-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-navy-800 to-navy-600 flex items-center justify-center shadow-soft">
+            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <span class="text-xl font-semibold tracking-tight text-navy-900 group-hover:text-navy-700 transition">CampusFind</span>
+        </a>
+        <div class="hidden md:flex items-center gap-1">
+          <a href="#" data-page="home" class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium text-navy-600 hover:text-navy-900 hover:bg-slate-100 transition">Home</a>
+          <a href="#" data-page="lost" class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium text-navy-600 hover:text-navy-900 hover:bg-slate-100 transition">Lost Items</a>
+          <a href="#" data-page="found" class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium text-navy-600 hover:text-navy-900 hover:bg-slate-100 transition">Found Items</a>
+          <a href="#" data-page="report" class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium text-navy-600 hover:text-navy-900 hover:bg-slate-100 transition">Report Item</a>
+          <a href="#" data-page="dashboard" class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium text-navy-600 hover:text-navy-900 hover:bg-slate-100 transition">My Dashboard</a>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="user-btn" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-navy-50 text-navy-700 text-sm font-medium hover:bg-navy-100 transition">
+            <i data-lucide="user" class="w-4 h-4"></i>
+            <span id="user-name">Student</span>
+          </button>
+          <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5 text-navy-700"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="mobile-menu" class="hidden md:hidden border-t border-slate-200 bg-white">
+      <div class="px-4 py-3 space-y-1">
+        <a href="#" data-page="home" class="nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-navy-700 hover:bg-slate-100">Home</a>
+        <a href="#" data-page="lost" class="nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-navy-700 hover:bg-slate-100">Lost Items</a>
+        <a href="#" data-page="found" class="nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-navy-700 hover:bg-slate-100">Found Items</a>
+        <a href="#" data-page="report" class="nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-navy-700 hover:bg-slate-100">Report Item</a>
+        <a href="#" data-page="dashboard" class="nav-link block px-3 py-2.5 rounded-lg text-sm font-medium text-navy-700 hover:bg-slate-100">My Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="app" class="min-h-[calc(100vh-4rem)]"></main>
+
+  <footer class="bg-navy-900 text-navy-200 mt-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div>
+          <div class="flex items-center gap-2.5 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+              <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <span class="text-lg font-semibold text-white">CampusFind</span>
+          </div>
+          <p class="text-sm text-navy-300 leading-relaxed">A student-powered platform to reunite lost belongings with their owners across campus.</p>
+        </div>
+        <div>
+          <h4 class="text-sm font-semibold text-white mb-4">Quick Links</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="#" data-page="home" class="nav-link hover:text-white transition">Home</a></li>
+            <li><a href="#" data-page="lost" class="nav-link hover:text-white transition">Lost Items</a></li>
+            <li><a href="#" data-page="found" class="nav-link hover:text-white transition">Found Items</a></li>
+            <li><a href="#" data-page="report" class="nav-link hover:text-white transition">Report Item</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-sm font-semibold text-white mb-4">Support</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="#" class="hover:text-white transition">About</a></li>
+            <li><a href="#" class="hover:text-white transition">Contact</a></li>
+            <li><a href="#" class="hover:text-white transition">Privacy</a></li>
+            <li><a href="#" class="hover:text-white transition">Help</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="text-sm font-semibold text-white mb-4">Campus</h4>
+          <p class="text-sm text-navy-300">Built for students, by students.<br>Keep campus belongings safe.</p>
+        </div>
+      </div>
+      <div class="mt-10 pt-8 border-t border-navy-700/50 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <p class="text-xs text-navy-400">© 2026 CampusFind. All rights reserved.</p>
+        <p class="text-xs text-navy-400">Made with care for college communities</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 z-[100] hidden">
+    <div class="bg-navy-900 text-white px-5 py-3.5 rounded-xl shadow-lg flex items-center gap-3 max-w-sm">
+      <i data-lucide="check-circle" class="w-5 h-5 text-teal-400 flex-shrink-0"></i>
+      <span id="toast-message" class="text-sm font-medium"></span>
+    </div>
+  </div>
+
+  <!-- Claim Modal -->
+  <div id="claim-modal" class="fixed inset-0 z-[90] hidden">
+    <div class="absolute inset-0 bg-navy-950/60 backdrop-blur-sm" onclick="closeClaimModal()"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 relative animate-scale-in">
+        <button onclick="closeClaimModal()" class="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5 text-navy-500"></i>
+        </button>
+        <h3 class="text-lg font-semibold text-navy-900 mb-1">Claim this item</h3>
+        <p class="text-sm text-navy-500 mb-5">Provide details so the finder can verify ownership.</p>
+        <form id="claim-form" class="space-y-4">
+          <input type="hidden" id="claim-item-id">
+          <div>
+            <label class="block text-sm font-medium text-navy-700 mb-1.5">Your name</label>
+            <input type="text" id="claim-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none transition text-sm" placeholder="Full name">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-navy-700 mb-1.5">Contact (email or phone)</label>
+            <input type="text" id="claim-contact" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none transition text-sm" placeholder="you@college.edu">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-navy-700 mb-1.5">Proof of ownership</label>
+            <textarea id="claim-proof" required rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none transition text-sm resize-none" placeholder="Describe unique features, serial number, or when/where you lost it..."></textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-medium text-sm transition shadow-soft">Submit Claim Request</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== DATA ====================
+const CATEGORIES = ['Electronics','Wallets & Cards','Keys','Books & Notes','Bags','Clothing','Accessories','Other'];
+const LOCATIONS = ['Library','Student Center','Science Building','Engineering Block','Cafeteria','Sports Complex','Dormitory A','Dormitory B','Main Quad','Parking Lot','Auditorium','Computer Lab','Other'];
+const PLACEHOLDER_IMAGES = {
+  'Electronics': 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&h=300&fit=crop',
+  'Wallets & Cards': 'https://images.unsplash.com/photo-1627123424574-724758594e93?w=400&h=300&fit=crop',
+  'Keys': 'https://images.unsplash.com/photo-1582139329536-e7284fe73092?w=400&h=300&fit=crop',
+  'Books & Notes': 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&h=300&fit=crop',
+  'Bags': 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=300&fit=crop',
+  'Clothing': 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=400&h=300&fit=crop',
+  'Accessories': 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=400&h=300&fit=crop',
+  'Other': 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=400&h=300&fit=crop'
+};
+
+function generateId() {
+  return 'item_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function getDefaultItems() {
+  const now = Date.now();
+  const day = 86400000;
+  return [
+    { id: 'item_demo1', name: 'Black Apple AirPods Pro', type: 'lost', category: 'Electronics', description: 'AirPods Pro with wireless charging case. Slight scratch on the left earbud. Lost near the library entrance.', location: 'Library', date: new Date(now - 2 * day).toISOString().slice(0, 10), status: 'open', image: PLACEHOLDER_IMAGES['Electronics'], contact: 'alex.r@college.edu', reporterName: 'Alex R.', additional: 'Case has a blue sticker of a mountain.', createdAt: now - 2 * day, claims: [] },
+    { id: 'item_demo2', name: 'Brown Leather Wallet', type: 'found', category: 'Wallets & Cards', description: 'Brown bifold leather wallet found on a bench outside the cafeteria. Contains student ID and some cards (privacy protected).', location: 'Cafeteria', date: new Date(now - 1 * day).toISOString().slice(0, 10), status: 'open', image: PLACEHOLDER_IMAGES['Wallets & Cards'], contact: 'jordan.m@college.edu', reporterName: 'Jordan M.', additional: 'Please describe contents to claim.', createdAt: now - 1 * day, claims: [] },
+    { id: 'item_demo3', name: 'Silver Keychain with 3 Keys', type: 'found', category: 'Keys', description: 'Set of three keys on a silver ring with a small blue tag that says "Home". Found near the Engineering Block bike racks.', location: 'Engineering Block', date: new Date(now - 3 * day).toISOString().slice(0, 10), status: 'open', image: PLACEHOLDER_IMAGES['Keys'], contact: 'sam.k@college.edu', reporterName: 'Sam K.', additional: '', createdAt: now - 3 * day, claims: [] },
+    { id: 'item_demo4', name: 'Organic Chemistry Textbook', type: 'lost', category: 'Books & Notes', description: 'Hardcover Organic Chemistry by Paula Bruice, 8th edition. Name written inside cover. Lost in Science Building lecture hall.', location: 'Science Building', date: new Date(now - 4 * day).toISOString().slice(0, 10), status: 'open', image: PLACEHOLDER_IMAGES['Books & Notes'], contact: 'priya.s@college.edu', reporterName: 'Priya S.', additional: 'Has sticky notes on several pages.', createdAt: now - 4 * day, claims: [] },
+    { id: 'item_demo5', name: 'Navy Blue Backpack', type: 'found', category: 'Bags', description: 'North Face backpack, navy blue, found in the computer lab. Contains notebooks and a water bottle.', location: 'Computer Lab', date: new Date(now - 0.5 * day).toISOString().slice(0, 10), status: 'open', image: PLACEHOLDER_IMAGES['Bags'], contact: 'taylor.w@college.edu', reporterName: 'Taylor W.', additional: 'Laptop sleeve is empty.', createdAt: now - 0.5 * day, claims: [] },
+    { id: 'item_demo6', name: 'Red Hoodie - Size M', type: 'lost', category: 'Clothing', description: 'Red Champion hoodie, size M. Lost after gym session at the Sports Complex.', location: 'Sports Complex', date: new Date(now - 5 * day).toISOString().slice(0, 10), status: 'returned', image: PLACEHOLDER_IMAGES['Clothing'], contact: 'chris.l@college.edu', reporterName: 'Chris L.', additional: 'Has a small hole near the pocket.', createdAt: now - 5 * day, claims: [] },
+    { id: 'item_demo7', name: 'Gold Hoop Earrings', type: 'found', category: 'Accessories', description: 'Pair of medium gold hoop earrings found in the Student Center restroom.', location: 'Student Center', date: new Date(now - 2.5 * day).toISOString().slice(0, 10), status: 'open', image: PLACEHOLDER_IMAGES['Accessories'], contact: 'morgan.p@college.edu', reporterName: 'Morgan P.', additional: '', createdAt: now - 2.5 * day, claims: [] },
+    { id: 'item_demo8', name: 'USB-C Charger & Cable', type: 'lost', category: 'Electronics', description: 'Apple 20W USB-C charger with braided cable. Lost somewhere between Main Quad and Library.', location: 'Main Quad', date: new Date(now - 1.5 * day).toISOString().slice(0, 10), status: 'open', image: PLACEHOLDER_IMAGES['Electronics'], contact: 'riley.j@college.edu', reporterName: 'Riley J.', additional: '', createdAt: now - 1.5 * day, claims: [] }
+  ];
+}
+
+const Storage = {
+  KEY: 'campusfind_items_v1',
+  USER_KEY: 'campusfind_user_v1',
+  getItems() {
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      if (!raw) { const defaults = getDefaultItems(); this.saveItems(defaults); return defaults; }
+      return JSON.parse(raw);
+    } catch (e) { return getDefaultItems(); }
+  },
+  saveItems(items) { localStorage.setItem(this.KEY, JSON.stringify(items)); },
+  addItem(item) { const items = this.getItems(); items.unshift(item); this.saveItems(items); return item; },
+  updateItem(id, updates) {
+    const items = this.getItems();
+    const idx = items.findIndex(i => i.id === id);
+    if (idx === -1) return null;
+    items[idx] = { ...items[idx], ...updates };
+    this.saveItems(items);
+    return items[idx];
+  },
+  getItem(id) { return this.getItems().find(i => i.id === id) || null; },
+  getUser() {
+    try {
+      const raw = localStorage.getItem(this.USER_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    const user = { id: 'user_' + Math.random().toString(36).slice(2, 9), name: 'Student User', email: 'student@college.edu' };
+    localStorage.setItem(this.USER_KEY, JSON.stringify(user));
+    return user;
+  },
+  getStats() {
+    const items = this.getItems();
+    return {
+      lost: items.filter(i => i.type === 'lost').length,
+      found: items.filter(i => i.type === 'found').length,
+      returned: items.filter(i => i.status === 'returned').length,
+      open: items.filter(i => i.status === 'open').length
+    };
+  }
+};
+
+// ==================== APP ====================
+const App = {
+  currentPage: 'home',
+  currentItemId: null,
+  filters: { type: 'all', category: 'all', location: 'all', status: 'all', search: '' },
+
+  init() {
+    this.bindNav();
+    this.bindMobileMenu();
+    this.bindClaimForm();
+    this.render();
+    document.getElementById('user-name').textContent = Storage.getUser().name.split(' ')[0];
+    if (window.lucide) lucide.createIcons();
+  },
+
+  bindNav() {
+    document.querySelectorAll('.nav-link').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        const page = el.getAttribute('data-page');
+        if (page) this.navigate(page);
+      });
+    });
+  },
+
+  bindMobileMenu() {
+    const btn = document.getElementById('mobile-menu-btn');
+    const menu = document.getElementById('mobile-menu');
+    btn?.addEventListener('click', () => menu.classList.toggle('hidden'));
+    menu?.querySelectorAll('.nav-link').forEach(el => el.addEventListener('click', () => menu.classList.add('hidden')));
+  },
+
+  bindClaimForm() {
+    document.getElementById('claim-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.submitClaim();
+    });
+  },
+
+  navigate(page, itemId = null) {
+    this.currentPage = page;
+    this.currentItemId = itemId;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.render();
+    document.querySelectorAll('.nav-link').forEach(el => {
+      const p = el.getAttribute('data-page');
+      if (p === page) {
+        el.classList.add('bg-navy-50', 'text-navy-900');
+        el.classList.remove('text-navy-600');
+      } else {
+        el.classList.remove('bg-navy-50', 'text-navy-900');
+        if (!el.classList.contains('block')) el.classList.add('text-navy-600');
+      }
+    });
+  },
+
+  showToast(msg) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toast-message').textContent = msg;
+    toast.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+    setTimeout(() => toast.classList.add('hidden'), 3200);
+  },
+
+  openClaimModal(itemId) {
+    document.getElementById('claim-item-id').value = itemId;
+    document.getElementById('claim-name').value = Storage.getUser().name;
+    document.getElementById('claim-contact').value = Storage.getUser().email;
+    document.getElementById('claim-proof').value = '';
+    document.getElementById('claim-modal').classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  },
+
+  closeClaimModal() {
+    document.getElementById('claim-modal').classList.add('hidden');
+  },
+
+  submitClaim() {
+    const itemId = document.getElementById('claim-item-id').value;
+    const name = document.getElementById('claim-name').value.trim();
+    const contact = document.getElementById('claim-contact').value.trim();
+    const proof = document.getElementById('claim-proof').value.trim();
+    if (!name || !contact || !proof) { this.showToast('Please fill all fields'); return; }
+    const item = Storage.getItem(itemId);
+    if (!item) return;
+    const claim = { id: 'claim_' + Date.now(), name, contact, proof, status: 'pending', createdAt: Date.now() };
+    const claims = item.claims || [];
+    claims.push(claim);
+    Storage.updateItem(itemId, { claims, status: item.status === 'open' ? 'claimed' : item.status });
+    this.closeClaimModal();
+    this.showToast('Claim request submitted successfully!');
+    this.render();
+  },
+
+  render() {
+    const app = document.getElementById('app');
+    let html = '';
+    switch (this.currentPage) {
+      case 'home': html = this.renderHome(); break;
+      case 'lost': html = this.renderListings('lost'); break;
+      case 'found': html = this.renderListings('found'); break;
+      case 'report': html = this.renderReport(); break;
+      case 'dashboard': html = this.renderDashboard(); break;
+      case 'detail': html = this.renderDetail(); break;
+      default: html = this.renderHome();
+    }
+    app.innerHTML = html;
+    app.classList.add('page-enter');
+    if (window.lucide) lucide.createIcons();
+    this.attachPageListeners();
+  },
+
+  attachPageListeners() {
+    const searchInput = document.getElementById('hero-search');
+    if (searchInput) {
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { this.filters.search = searchInput.value; this.filters.type = 'all'; this.navigate('lost'); }
+      });
+      document.getElementById('hero-search-btn')?.addEventListener('click', () => {
+        this.filters.search = searchInput.value; this.filters.type = 'all'; this.navigate('lost');
+      });
+    }
+
+    const reportForm = document.getElementById('report-form');
+    if (reportForm) {
+      reportForm.addEventListener('submit', (e) => { e.preventDefault(); this.handleReportSubmit(); });
+      document.getElementById('item-image')?.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        const preview = document.getElementById('image-preview');
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            preview.innerHTML = `<img src="${ev.target.result}" class="w-full h-40 object-cover rounded-xl" alt="Preview">`;
+            preview.dataset.base64 = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-filter]').forEach(el => {
+      el.addEventListener('change', () => { this.filters[el.dataset.filter] = el.value; this.render(); });
+    });
+    document.querySelectorAll('.cat-chip').forEach(el => {
+      el.addEventListener('click', () => { this.filters.category = el.dataset.cat; this.render(); });
+    });
+    const listSearch = document.getElementById('list-search');
+    if (listSearch) {
+      listSearch.addEventListener('input', (e) => {
+        this.filters.search = e.target.value;
+        clearTimeout(this._searchTimer);
+        this._searchTimer = setTimeout(() => this.render(), 250);
+      });
+    }
+  },
+
+  handleReportSubmit() {
+    const name = document.getElementById('item-name').value.trim();
+    const type = document.querySelector('input[name="item-type"]:checked')?.value;
+    const category = document.getElementById('item-category').value;
+    const description = document.getElementById('item-desc').value.trim();
+    const date = document.getElementById('item-date').value;
+    const location = document.getElementById('item-location').value;
+    const contact = document.getElementById('item-contact').value.trim();
+    const additional = document.getElementById('item-additional').value.trim();
+    const preview = document.getElementById('image-preview');
+    if (!name || !type || !category || !description || !date || !location || !contact) {
+      this.showToast('Please fill all required fields'); return;
+    }
+    const image = preview?.dataset?.base64 || PLACEHOLDER_IMAGES[category] || PLACEHOLDER_IMAGES['Other'];
+    const user = Storage.getUser();
+    const item = {
+      id: generateId(), name, type, category, description, location, date,
+      status: 'open', image, contact, reporterName: user.name, additional,
+      createdAt: Date.now(), claims: []
+    };
+    Storage.addItem(item);
+    this.showToast('Item reported successfully!');
+    this.navigate(type === 'lost' ? 'lost' : 'found');
+  },
+
+  renderHome() {
+    const stats = Storage.getStats();
+    const recent = Storage.getItems().slice(0, 6);
+    return `
+    <section class="hero-gradient border-b border-slate-200/60">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24">
+        <div class="max-w-3xl mx-auto text-center animate-fade-in">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-medium mb-6 border border-teal-100">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span> Student-powered lost & found
+          </div>
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-navy-900 leading-[1.1]">
+            Lost something on campus?<br><span class="text-navy-600">Let's find it.</span>
+          </h1>
+          <p class="mt-5 text-lg text-navy-500 max-w-xl mx-auto leading-relaxed">A student-powered platform to reunite lost belongings with their owners.</p>
+          <div class="mt-8 max-w-xl mx-auto">
+            <div class="relative flex items-center bg-white rounded-2xl shadow-soft border border-slate-200/80 overflow-hidden">
+              <i data-lucide="search" class="absolute left-4 w-5 h-5 text-navy-400"></i>
+              <input id="hero-search" type="text" placeholder="Search for items, e.g. AirPods, wallet, keys..." class="w-full pl-12 pr-4 py-3.5 text-sm text-navy-800 placeholder:text-navy-400 focus:outline-none bg-transparent">
+              <button id="hero-search-btn" class="m-1.5 px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-sm font-medium transition">Search</button>
+            </div>
+          </div>
+          <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button onclick="App.navigate('report')" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-medium text-sm shadow-soft transition flex items-center justify-center gap-2">
+              <i data-lucide="alert-circle" class="w-4 h-4"></i> I Lost Something
+            </button>
+            <button onclick="App.navigate('report')" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-navy-800 font-medium text-sm border border-slate-200 shadow-card transition flex items-center justify-center gap-2">
+              <i data-lucide="check-circle" class="w-4 h-4 text-teal-600"></i> I Found Something
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-10">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 flex items-center gap-4 animate-fade-in stagger-1">
+          <div class="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center"><i data-lucide="search-x" class="w-6 h-6 text-red-500"></i></div>
+          <div><p class="text-2xl font-bold text-navy-900">${stats.lost}</p><p class="text-sm text-navy-500">Lost Items</p></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 flex items-center gap-4 animate-fade-in stagger-2">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center"><i data-lucide="package-check" class="w-6 h-6 text-emerald-500"></i></div>
+          <div><p class="text-2xl font-bold text-navy-900">${stats.found}</p><p class="text-sm text-navy-500">Found Items</p></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 shadow-soft border border-slate-100 flex items-center gap-4 animate-fade-in stagger-3">
+          <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center"><i data-lucide="heart-handshake" class="w-6 h-6 text-blue-500"></i></div>
+          <div><p class="text-2xl font-bold text-navy-900">${stats.returned}</p><p class="text-sm text-navy-500">Returned Items</p></div>
+        </div>
+      </div>
+    </section>
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
+      <div class="flex items-center justify-between mb-6">
+        <div><h2 class="text-xl font-semibold text-navy-900">Recently Reported</h2><p class="text-sm text-navy-500 mt-0.5">Latest lost and found items on campus</p></div>
+        <button onclick="App.navigate('lost')" class="text-sm font-medium text-teal-600 hover:text-teal-700 flex items-center gap-1">View all <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">${recent.map((item, i) => this.renderItemCard(item, i)).join('')}</div>
+    </section>
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20">
+      <div class="text-center mb-10"><h2 class="text-xl font-semibold text-navy-900">How it works</h2><p class="text-sm text-navy-500 mt-1">Three simple steps to reunite belongings</p></div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-card text-center">
+          <div class="w-12 h-12 rounded-xl bg-navy-50 flex items-center justify-center mx-auto mb-4"><span class="text-lg font-bold text-navy-700">1</span></div>
+          <h3 class="font-semibold text-navy-900 mb-2">Report</h3>
+          <p class="text-sm text-navy-500 leading-relaxed">Lost or found something? Fill a quick form with photo, location and details.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-card text-center">
+          <div class="w-12 h-12 rounded-xl bg-navy-50 flex items-center justify-center mx-auto mb-4"><span class="text-lg font-bold text-navy-700">2</span></div>
+          <h3 class="font-semibold text-navy-900 mb-2">Search & Match</h3>
+          <p class="text-sm text-navy-500 leading-relaxed">Browse listings or search. Contact the reporter or submit a claim with proof.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-card text-center">
+          <div class="w-12 h-12 rounded-xl bg-navy-50 flex items-center justify-center mx-auto mb-4"><span class="text-lg font-bold text-navy-700">3</span></div>
+          <h3 class="font-semibold text-navy-900 mb-2">Reunite</h3>
+          <p class="text-sm text-navy-500 leading-relaxed">Verify ownership safely and arrange a campus meetup to return the item.</p>
+        </div>
+      </div>
+    </section>
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 mb-8">
+      <div class="bg-navy-900 rounded-2xl p-8 sm:p-10 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div><h3 class="text-xl font-semibold text-white">Found something valuable?</h3><p class="text-navy-300 text-sm mt-1">Help a fellow student by reporting it in under a minute.</p></div>
+        <button onclick="App.navigate('report')" class="px-6 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-navy-900 font-semibold text-sm transition whitespace-nowrap">Report Found Item</button>
+      </div>
+    </section>`;
+  },
+
+  renderListings(forcedType = null) {
+    if (forcedType) this.filters.type = forcedType;
+    let items = Storage.getItems();
+    if (this.filters.type !== 'all') items = items.filter(i => i.type === this.filters.type);
+    if (this.filters.category !== 'all') items = items.filter(i => i.category === this.filters.category);
+    if (this.filters.location !== 'all') items = items.filter(i => i.location === this.filters.location);
+    if (this.filters.status !== 'all') items = items.filter(i => i.status === this.filters.status);
+    if (this.filters.search) {
+      const q = this.filters.search.toLowerCase();
+      items = items.filter(i => i.name.toLowerCase().includes(q) || i.description.toLowerCase().includes(q) || i.category.toLowerCase().includes(q) || i.location.toLowerCase().includes(q));
+    }
+    const title = forcedType === 'lost' ? 'Lost Items' : forcedType === 'found' ? 'Found Items' : 'All Items';
+    return `
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div><h1 class="text-2xl font-bold text-navy-900">${title}</h1><p class="text-sm text-navy-500 mt-1">${items.length} item${items.length !== 1 ? 's' : ''} found</p></div>
+        <button onclick="App.navigate('report')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-sm font-medium transition"><i data-lucide="plus" class="w-4 h-4"></i> Report Item</button>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 mb-6 shadow-card">
+        <div class="flex flex-col lg:flex-row gap-4">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-navy-400"></i>
+            <input id="list-search" type="text" value="${this.filters.search}" placeholder="Search items..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none">
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select data-filter="type" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-teal-500 outline-none">
+              <option value="all" ${this.filters.type==='all'?'selected':''}>All Types</option>
+              <option value="lost" ${this.filters.type==='lost'?'selected':''}>Lost</option>
+              <option value="found" ${this.filters.type==='found'?'selected':''}>Found</option>
+            </select>
+            <select data-filter="category" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-teal-500 outline-none">
+              <option value="all">All Categories</option>
+              ${CATEGORIES.map(c => `<option value="${c}" ${this.filters.category===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+            <select data-filter="location" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-teal-500 outline-none">
+              <option value="all">All Locations</option>
+              ${LOCATIONS.map(l => `<option value="${l}" ${this.filters.location===l?'selected':''}>${l}</option>`).join('')}
+            </select>
+            <select data-filter="status" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-teal-500 outline-none">
+              <option value="all">All Status</option>
+              <option value="open" ${this.filters.status==='open'?'selected':''}>Open</option>
+              <option value="claimed" ${this.filters.status==='claimed'?'selected':''}>Claimed</option>
+              <option value="returned" ${this.filters.status==='returned'?'selected':''}>Returned</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-100">
+          <button data-cat="all" class="cat-chip px-3 py-1.5 rounded-lg text-xs font-medium border ${this.filters.category==='all'?'active':'border-slate-200 text-navy-600 hover:border-navy-300'}">All</button>
+          ${CATEGORIES.map(c => `<button data-cat="${c}" class="cat-chip px-3 py-1.5 rounded-lg text-xs font-medium border ${this.filters.category===c?'active':'border-slate-200 text-navy-600 hover:border-navy-300'}">${c}</button>`).join('')}
+        </div>
+      </div>
+      ${items.length === 0 ? `
+        <div class="text-center py-20">
+          <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4"><i data-lucide="package-open" class="w-8 h-8 text-navy-400"></i></div>
+          <h3 class="text-lg font-medium text-navy-800">No items found</h3>
+          <p class="text-sm text-navy-500 mt-1">Try adjusting filters or report a new item</p>
+          <button onclick="App.navigate('report')" class="mt-5 px-5 py-2.5 rounded-xl bg-navy-800 text-white text-sm font-medium">Report Item</button>
+        </div>` : `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">${items.map((item, i) => this.renderItemCard(item, i)).join('')}</div>`}
+    </div>`;
+  },
+
+  renderItemCard(item, index = 0) {
+    const statusClass = { open: item.type === 'lost' ? 'badge-lost' : 'badge-found', claimed: 'badge-claimed', returned: 'badge-returned' }[item.status] || 'badge-found';
+    const statusLabel = { open: item.type === 'lost' ? 'Lost' : 'Found', claimed: 'Claim Pending', returned: 'Returned' }[item.status] || item.status;
+    return `
+    <article class="item-card bg-white rounded-2xl border border-slate-100 shadow-card overflow-hidden cursor-pointer animate-fade-in" style="animation-delay:${index*0.04}s" onclick="App.navigate('detail','${item.id}')">
+      <div class="aspect-[4/3] relative overflow-hidden img-placeholder">
+        <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=400&h=300&fit=crop'">
+        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-xs font-semibold ${statusClass}">${statusLabel}</span>
+      </div>
+      <div class="p-4">
+        <h3 class="font-semibold text-navy-900 text-[15px] leading-snug line-clamp-1">${item.name}</h3>
+        <p class="text-xs text-navy-400 mt-1">${item.category}</p>
+        <p class="text-sm text-navy-600 mt-2 line-clamp-2 leading-relaxed">${item.description}</p>
+        <div class="flex items-center gap-3 mt-3 pt-3 border-t border-slate-100 text-xs text-navy-500">
+          <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>${item.location}</span>
+          <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i>${this.formatDate(item.date)}</span>
+        </div>
+      </div>
+    </article>`;
+  },
+
+  renderDetail() {
+    const item = Storage.getItem(this.currentItemId);
+    if (!item) return `<div class="max-w-3xl mx-auto px-4 py-20 text-center"><h2 class="text-xl font-semibold">Item not found</h2><button onclick="App.navigate('home')" class="mt-4 text-teal-600 text-sm font-medium">Go Home</button></div>`;
+    const statusClass = { open: item.type === 'lost' ? 'badge-lost' : 'badge-found', claimed: 'badge-claimed', returned: 'badge-returned' }[item.status];
+    const statusLabel = { open: item.type === 'lost' ? 'Lost' : 'Found', claimed: 'Claim Pending', returned: 'Returned' }[item.status];
+    const canClaim = item.type === 'found' && item.status === 'open';
+    return `
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <button onclick="App.navigate(App.filters.type==='found'?'found':'lost')" class="inline-flex items-center gap-1.5 text-sm text-navy-500 hover:text-navy-800 mb-6 transition"><i data-lucide="arrow-left" class="w-4 h-4"></i> Back to listings</button>
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-soft overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-2">
+          <div class="aspect-square lg:aspect-auto lg:min-h-[420px] img-placeholder relative">
+            <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=600&h=600&fit=crop'">
+          </div>
+          <div class="p-6 sm:p-8 flex flex-col">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${statusClass}">${statusLabel}</span>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-navy-600">${item.category}</span>
+            </div>
+            <h1 class="text-2xl font-bold text-navy-900 leading-tight">${item.name}</h1>
+            <div class="mt-5 space-y-3 text-sm">
+              <div class="flex items-center gap-2.5 text-navy-600"><i data-lucide="map-pin" class="w-4 h-4 text-navy-400"></i><span>${item.location}</span></div>
+              <div class="flex items-center gap-2.5 text-navy-600"><i data-lucide="calendar" class="w-4 h-4 text-navy-400"></i><span>${this.formatDate(item.date)}</span></div>
+              <div class="flex items-center gap-2.5 text-navy-600"><i data-lucide="user" class="w-4 h-4 text-navy-400"></i><span>Reported by ${this.maskName(item.reporterName)}</span></div>
+            </div>
+            <div class="mt-6">
+              <h3 class="text-sm font-semibold text-navy-800 mb-2">Description</h3>
+              <p class="text-sm text-navy-600 leading-relaxed">${item.description}</p>
+              ${item.additional ? `<p class="text-sm text-navy-500 mt-2 italic">${item.additional}</p>` : ''}
+            </div>
+            <div class="mt-auto pt-8 flex flex-col sm:flex-row gap-3">
+              ${canClaim ? `<button onclick="App.openClaimModal('${item.id}')" class="flex-1 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-medium text-sm transition flex items-center justify-center gap-2"><i data-lucide="hand" class="w-4 h-4"></i> Claim Item</button>` : ''}
+              <a href="mailto:${item.contact}?subject=Regarding ${encodeURIComponent(item.name)} on CampusFind" class="flex-1 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-navy-800 font-medium text-sm transition flex items-center justify-center gap-2"><i data-lucide="mail" class="w-4 h-4"></i> Contact Reporter</a>
+            </div>
+            ${item.claims && item.claims.length > 0 ? `<div class="mt-6 pt-5 border-t border-slate-100"><p class="text-xs font-medium text-navy-500">${item.claims.length} claim request(s) pending verification</p></div>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="mt-6 bg-amber-50 border border-amber-100 rounded-xl p-4 flex gap-3">
+        <i data-lucide="shield" class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5"></i>
+        <div class="text-sm text-amber-900"><p class="font-medium">Stay safe</p><p class="text-amber-800/80 mt-0.5">Meet in public campus areas. Never share sensitive personal info. Verify ownership carefully before handing over items.</p></div>
+      </div>
+    </div>`;
+  },
+
+  renderReport() {
+    const today = new Date().toISOString().slice(0, 10);
+    return `
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 py-10">
+      <div class="mb-8"><h1 class="text-2xl font-bold text-navy-900">Report an Item</h1><p class="text-sm text-navy-500 mt-1">Help reunite belongings with their owners. All fields marked * are required.</p></div>
+      <form id="report-form" class="bg-white rounded-2xl border border-slate-100 shadow-soft p-6 sm:p-8 space-y-5">
+        <div>
+          <label class="block text-sm font-medium text-navy-700 mb-2.5">I want to report *</label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="relative flex items-center gap-3 p-4 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-navy-300 has-[:checked]:border-navy-800 has-[:checked]:bg-navy-50 transition">
+              <input type="radio" name="item-type" value="lost" class="sr-only" checked>
+              <div class="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center"><i data-lucide="search-x" class="w-5 h-5 text-red-500"></i></div>
+              <div><p class="font-medium text-navy-900 text-sm">Lost Item</p><p class="text-xs text-navy-500">I lost something</p></div>
+            </label>
+            <label class="relative flex items-center gap-3 p-4 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-navy-300 has-[:checked]:border-navy-800 has-[:checked]:bg-navy-50 transition">
+              <input type="radio" name="item-type" value="found" class="sr-only">
+              <div class="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center"><i data-lucide="package-check" class="w-5 h-5 text-emerald-500"></i></div>
+              <div><p class="font-medium text-navy-900 text-sm">Found Item</p><p class="text-xs text-navy-500">I found something</p></div>
+            </label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-navy-700 mb-1.5">Item name *</label>
+          <input id="item-name" type="text" required placeholder="e.g. Black AirPods Pro" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-navy-700 mb-1.5">Category *</label>
+          <select id="item-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none">
+            <option value="">Select category</option>
+            ${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-navy-700 mb-1.5">Description *</label>
+          <textarea id="item-desc" required rows="3" placeholder="Describe the item, unique features, color, brand..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none resize-none"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-navy-700 mb-1.5">Date *</label>
+            <input id="item-date" type="date" required value="${today}" max="${today}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-navy-700 mb-1.5">Campus location *</label>
+            <select id="item-location" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none">
+              <option value="">Select location</option>
+              ${LOCATIONS.map(l => `<option value="${l}">${l}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-navy-700 mb-1.5">Photo</label>
+          <div id="image-preview" class="mb-2"></div>
+          <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-200 rounded-xl cursor-pointer hover:border-teal-400 hover:bg-teal-50/30 transition">
+            <i data-lucide="upload-cloud" class="w-8 h-8 text-navy-400 mb-2"></i>
+            <span class="text-sm text-navy-500">Click to upload image</span>
+            <span class="text-xs text-navy-400 mt-0.5">PNG, JPG up to 5MB</span>
+            <input id="item-image" type="file" accept="image/*" class="hidden">
+          </label>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-navy-700 mb-1.5">Contact details *</label>
+          <input id="item-contact" type="text" required placeholder="Email or phone" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none" value="${Storage.getUser().email}">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-navy-700 mb-1.5">Additional information</label>
+          <textarea id="item-additional" rows="2" placeholder="Any other details that might help..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none resize-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-medium text-sm transition shadow-soft flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-4 h-4"></i> Submit Report
+        </button>
+      </form>
+    </div>`;
+  },
+
+  renderDashboard() {
+    const user = Storage.getUser();
+    const items = Storage.getItems();
+    const stats = Storage.getStats();
+    const allRecent = items.slice(0, 5);
+    return `
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div><h1 class="text-2xl font-bold text-navy-900">My Dashboard</h1><p class="text-sm text-navy-500 mt-1">Welcome back, ${user.name}</p></div>
+        <button onclick="App.navigate('report')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-sm font-medium"><i data-lucide="plus" class="w-4 h-4"></i> Report New Item</button>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+        <div class="bg-white rounded-xl p-4 border border-slate-100 shadow-card"><p class="text-xs text-navy-500 font-medium">Open Lost</p><p class="text-2xl font-bold text-navy-900 mt-1">${items.filter(i=>i.type==='lost'&&i.status==='open').length}</p></div>
+        <div class="bg-white rounded-xl p-4 border border-slate-100 shadow-card"><p class="text-xs text-navy-500 font-medium">Open Found</p><p class="text-2xl font-bold text-navy-900 mt-1">${items.filter(i=>i.type==='found'&&i.status==='open').length}</p></div>
+        <div class="bg-white rounded-xl p-4 border border-slate-100 shadow-card"><p class="text-xs text-navy-500 font-medium">Claims Pending</p><p class="text-2xl font-bold text-navy-900 mt-1">${items.reduce((a,i)=>a+(i.claims?.length||0),0)}</p></div>
+        <div class="bg-white rounded-xl p-4 border border-slate-100 shadow-card"><p class="text-xs text-navy-500 font-medium">Returned</p><p class="text-2xl font-bold text-navy-900 mt-1">${stats.returned}</p></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2">
+          <h2 class="text-lg font-semibold text-navy-900 mb-4">Recent Activity</h2>
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-card divide-y divide-slate-100">
+            ${allRecent.map(item => `
+              <div class="p-4 flex items-center gap-4 hover:bg-slate-50 cursor-pointer transition" onclick="App.navigate('detail','${item.id}')">
+                <img src="${item.image}" class="w-14 h-14 rounded-xl object-cover" alt="">
+                <div class="flex-1 min-w-0">
+                  <p class="font-medium text-navy-900 text-sm truncate">${item.name}</p>
+                  <p class="text-xs text-navy-500 mt-0.5">${item.type==='lost'?'Lost':'Found'} · ${item.location} · ${this.formatDate(item.date)}</p>
+                </div>
+                <span class="px-2 py-1 rounded-md text-xs font-medium ${item.status==='open'?(item.type==='lost'?'badge-lost':'badge-found'):item.status==='returned'?'badge-returned':'badge-claimed'}">${item.status==='open'?(item.type==='lost'?'Lost':'Found'):item.status}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div>
+          <h2 class="text-lg font-semibold text-navy-900 mb-4">Quick Actions</h2>
+          <div class="space-y-3">
+            <button onclick="App.navigate('report')" class="w-full p-4 rounded-xl bg-white border border-slate-100 shadow-card text-left hover:border-navy-200 transition flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center"><i data-lucide="search-x" class="w-5 h-5 text-red-500"></i></div>
+              <div><p class="font-medium text-sm text-navy-900">Report Lost Item</p><p class="text-xs text-navy-500">Can't find something?</p></div>
+            </button>
+            <button onclick="App.navigate('report')" class="w-full p-4 rounded-xl bg-white border border-slate-100 shadow-card text-left hover:border-navy-200 transition flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center"><i data-lucide="package-check" class="w-5 h-5 text-emerald-500"></i></div>
+              <div><p class="font-medium text-sm text-navy-900">Report Found Item</p><p class="text-xs text-navy-500">Help return something</p></div>
+            </button>
+            <button onclick="App.navigate('lost')" class="w-full p-4 rounded-xl bg-white border border-slate-100 shadow-card text-left hover:border-navy-200 transition flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center"><i data-lucide="list" class="w-5 h-5 text-blue-500"></i></div>
+              <div><p class="font-medium text-sm text-navy-900">Browse Listings</p><p class="text-xs text-navy-500">Search all items</p></div>
+            </button>
+          </div>
+          <div class="mt-6 p-4 rounded-xl bg-navy-50 border border-navy-100">
+            <p class="text-sm font-medium text-navy-800">Tips for success</p>
+            <ul class="mt-2 space-y-1.5 text-xs text-navy-600">
+              <li>• Add clear photos for better matches</li>
+              <li>• Include unique identifiers</li>
+              <li>• Check listings regularly</li>
+              <li>• Meet in well-lit public areas</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  },
+
+  formatDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  },
+
+  maskName(name) {
+    if (!name) return 'Anonymous';
+    const parts = name.trim().split(' ');
+    if (parts.length === 1) return parts[0][0] + '***';
+    return parts[0] + ' ' + (parts[1]?.[0] || '') + '.';
+  }
+};
+
+function closeClaimModal() { App.closeClaimModal(); }
+
+document.addEventListener('DOMContentLoaded', () => App.init());
+</script>
+</body>
+</html>
